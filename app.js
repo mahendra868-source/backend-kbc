@@ -60,13 +60,13 @@ app.get("/", (req, res) => {
 });
 
 const PORT = process.env.PORT;
-const HOST = '0.0.0.0';
+// const HOST = '0.0.0.0';
 
 const startServer = async () => {
   try {
     await connectDB();
-    app.listen(PORT, HOST, () => {
-      console.log(`Server running on http://${HOST}:${PORT}`);
+    app.listen(PORT, () => {
+      console.log(`Server running on http://${PORT}`);
     }); 
   } catch (error) {
     console.error("Server failed to start", error);
