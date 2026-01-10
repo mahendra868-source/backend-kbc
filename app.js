@@ -11,6 +11,7 @@ import demo from "./src/routes/demo.route.js"
 import cart from "./src/routes/cart.route.js"
 import salesOfficerRoutes from "./src/routes/salesOfficer.routes.js" 
 import order from "./src/routes/order.route.js"
+import complaint from "./src/routes/complaint.route.js";
 
 const app = express();
 
@@ -43,6 +44,7 @@ app.use('/api/demo', demo )
 app.use('/api/cart', cart )
 app.use("/api/salesOfficer", salesOfficerRoutes);
 app.use("/api/order", order);
+app.use("/api/complaint", complaint);
 
 
 app.use((err, req, res, next) => {
@@ -66,7 +68,7 @@ const startServer = async () => {
   try {
     await connectDB();
     app.listen(PORT, () => {
-      console.log(`Server running on http://${PORT}`);
+      console.log(`Server running on http://localhost:${PORT}`);
     }); 
   } catch (error) {
     console.error("Server failed to start", error);

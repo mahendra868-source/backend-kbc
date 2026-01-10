@@ -2,6 +2,7 @@ import SalesOfficer from "../models/salesOfficer.model.js";
 import { hashPassword, comparePassword } from "../utils/password.js";
 import { generateToken } from "../utils/token.js";
 import { sendEmail } from "../utils/sendEmail.js";
+import salesOfficerModel from "../models/salesOfficer.model.js";
  
 export const registerSalesOfficer = async (req, res) => {
   try {
@@ -55,6 +56,22 @@ export const registerSalesOfficer = async (req, res) => {
   }
 };
 
+export const getAllSalesOfficer = async (req,res) =>{
+  console.log("dataa");
+  
+  try{
+    const data  = await salesOfficerModel.find();
+    res.status(201).json({
+      success : true,
+      response : data
+    })
+  }catch(error){
+    res.status(500).json({
+      success : false,
+      error : error.message
+    })
+  }
+}
 
 export const loginSalesOfficer = async (req, res) => {
   try {

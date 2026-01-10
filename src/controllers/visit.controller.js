@@ -161,9 +161,6 @@ export const getAllFarmersWithVisitCount = async (req, res) => {
   }
 };
 
-
-
-
 export const getFarmersVisitedBySalesOfficer = async (req, res) => {
   try {
     const { salesOfficerId } = req.params;
@@ -267,9 +264,6 @@ export const getFarmersVisitedBySalesOfficer = async (req, res) => {
     });
   }
 };
-
-
-
 
 export const getVisitsByFarmer = async (req, res) => {
   try {
