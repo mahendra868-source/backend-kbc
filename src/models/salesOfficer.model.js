@@ -59,6 +59,10 @@ const salesOfficerSchema = new mongoose.Schema(
         resetOtp: String,
         resetOtpExpire: Date,
 
+        reportingManager: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "SalesOfficer"
+        },
         isActive: {
             type: Boolean,
             default: true

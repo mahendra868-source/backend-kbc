@@ -14,10 +14,13 @@ export const createFarmer = async (req, res) => {
       req.body.address = JSON.parse(req.body.address);
     }
 
+    const referenceId = req.userType === 'admin' ? null : req.user.id;
+    const reference = req.userType === 'admin' ? 'Admin' : req.user.name;
+
     const farmer = await farmerModel.create({
       ...req.body,
-      referenceId: req.user.id,     // 🔥 sales officer id
-      reference: req.user.name,     // 🔥 sales officer name
+      referenceId: referenceId,
+      reference: reference,
     });
 
     return res.status(201).json({
@@ -37,7 +40,8 @@ export const createFarmer = async (req, res) => {
 export const getMyFarmers = async (req, res) => {
   try {
     const farmers = await farmerModel.find({
-      referenceId: req.user.id,   // 🔥 KEY LINE
+      referenceId: req.user.id,
+      status: { $ne: "Block" }
     }).sort({ createdAt: -1 });
 
     return res.status(200).json({
@@ -59,7 +63,14 @@ export const getMyFarmers = async (req, res) => {
 
 export const getAllFarmers = async (req, res) => {
   try {
-    const farmers = await farmerModel.find().sort({ createdAt: -1 });
+    const { includeBlocked, mobile } = req.query;
+    const query = includeBlocked === 'true' ? {} : { status: { $ne: "Block" } };
+    
+    if (mobile) {
+      query.mobileNumber = { $regex: mobile, $options: 'i' };
+    }
+    
+    const farmers = await farmerModel.find(query).sort({ createdAt: -1 });
 
     return res.status(200).json({
       success: true,

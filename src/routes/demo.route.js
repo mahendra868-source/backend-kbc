@@ -4,10 +4,13 @@ import {
   updateDemoEndTime,
   getAllFarmersWithDemoCount,
   getFarmersDemoBySalesOfficer,
-  getDemosByFarmer
+  getDemosByFarmer,
+  getAllDemos
 } from "../controllers/demo.controller.js";
 
 const router = express.Router();
+
+router.get("/all", getAllDemos);
 
 router.post("/", createDemo);
 

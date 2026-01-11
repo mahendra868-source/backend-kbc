@@ -36,6 +36,11 @@ const orderSchema = new mongoose.Schema(
     totalItems: Number,
     totalPrice: Number,
 
+    paidAmount: {
+      type: Number,
+      default: 0
+    },
+
     paymentMethod: {
       type: String,
       enum: ["online", "cash"],

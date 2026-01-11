@@ -38,7 +38,9 @@ const visitSchema = new mongoose.Schema(
       type: String,
       required: true,
       trim: true
-    }
+    },
+    latitude: Number,
+    longitude: Number
   },
   { timestamps: true }
 );

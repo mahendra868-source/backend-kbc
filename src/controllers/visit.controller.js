@@ -5,7 +5,7 @@ import salesOfficerModel from "../models/salesOfficer.model.js";
 
 export const createVisit = async (req, res) => {
   try {
-    let { farmerIds, salesOfficerId, date, startTime, location } = req.body;
+    let { farmerIds, salesOfficerId, date, startTime, location, latitude, longitude } = req.body;
 
     if (
       !Array.isArray(farmerIds) ||
@@ -56,7 +56,9 @@ export const createVisit = async (req, res) => {
       date: visitDate,
       startTime,
       endTime: null,
-      location
+      location,
+      latitude,
+      longitude
     });
 
     return res.status(201).json({
@@ -236,9 +238,13 @@ export const getFarmersVisitedBySalesOfficer = async (req, res) => {
     ]);
 
     if (!visits.length) {
-      return res.status(404).json({
-        success: false,
-        message: "No visits found for this farmer"
+      return res.status(200).json({
+        success: true,
+        data: {
+          farmerId: salesOfficerId,
+          totalVisits: 0,
+          visits: []
+        }
       });
     }
 
@@ -291,9 +297,13 @@ export const getVisitsByFarmer = async (req, res) => {
     ]);
 
     if (!visits.length) {
-      return res.status(404).json({
-        success: false,
-        message: "No visits found for this farmer"
+      return res.status(200).json({
+        success: true,
+        data: {
+          farmerId,
+          totalVisits: 0,
+          visits: []
+        }
       });
     }
 
@@ -321,3 +331,21 @@ export const getVisitsByFarmer = async (req, res) => {
   }
 };
 
+export const getAllVisits = async (req, res) => {
+  try {
+    const data = await Visit.find()
+      .populate("farmerIds", "name mobileNo village")
+      .populate("salesOfficerId", "name designation mobileNo")
+      .sort({ date: -1 });
+
+    return res.status(200).json({
+      success: true,
+      data
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};

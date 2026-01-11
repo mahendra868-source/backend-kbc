@@ -20,6 +20,20 @@ export const protect = async (req, res, next) => {
 
     req.user = await SalesOfficer.findById(decoded.id);
 
+    if (!req.user) {
+      return res.status(401).json({
+        success: false,
+        message: "User not found"
+      });
+    }
+
+    if (!req.user.isActive) {
+      return res.status(403).json({
+        success: false,
+        message: "Your account has been blocked. Please contact administrator."
+      });
+    }
+
     next();
   } catch (error) {
     res.status(401).json({

@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Cart from "../models/cart.model.js";
 import Order from "../models/order.model.js";
+import Farmer from "../models/farmer.model.js";
 import { generateOrderId } from "../utils/genrateOrderId.js";
 import { response } from "express";
 
@@ -13,7 +14,8 @@ export const createOrder = async (req, res) => {
       utrId,
       paymentProof,
       salesOfficerId,
-      location
+      location,
+      paidAmount
     } = req.body;
 
     if (!mongoose.Types.ObjectId.isValid(farmerId)) {
@@ -59,6 +61,22 @@ export const createOrder = async (req, res) => {
       0
     );
 
+    const farmer = await Farmer.findById(farmerId);
+    
+    let locationString = location;
+    if (!locationString && farmer?.address) {
+      const parts = [
+        farmer.address.village || farmer.address.city,
+        farmer.address.tehsil,
+        farmer.address.district,
+        farmer.address.state
+      ].filter(Boolean);
+      locationString = parts.length > 0 ? parts.join(', ') : 'Unknown Location';
+    }
+    if (!locationString) {
+      locationString = 'Unknown Location';
+    }
+
     // ✅ Create order
     const order = new Order({
       orderId: generateOrderId(),
@@ -67,10 +85,11 @@ export const createOrder = async (req, res) => {
       items: selectedItems,
       totalItems,
       totalPrice,
+      paidAmount: paidAmount || 0,
       paymentMethod,
       utrId: paymentMethod === "online" ? utrId : null,
       paymentProof: paymentMethod === "online" ? paymentProof : null,
-      location
+      location: locationString
     });
 
     await order.save();
@@ -135,9 +154,14 @@ export const getOrderByOrderId = async (req, res) => {
 };
 
 export const getAllOrders = async (req, res) => {
-  
   try {
     const data = await Order.find()
+      .populate('farmerId', 'farmerName mobileNumber address referenceId reference')
+      .populate('salesOfficerId', 'name mobile designation')
+      .populate('items.productId', 'productName productImages')
+      .select('orderId farmerId salesOfficerId items totalItems totalPrice paidAmount paymentMethod utrId paymentProof location orderStatus createdAt updatedAt')
+      .sort({ createdAt: -1 });
+    
     res.status(200).json({
       success: true,
       message: "Getting all orders",
@@ -208,6 +232,54 @@ export const updateOrderStatus = async (req, res) => {
     return res.status(200).json({
       success: true,
       message: "Order status updated successfully",
+      data: order
+    });
+
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+export const addPaymentToOrder = async (req, res) => {
+  try {
+    const { orderId } = req.params;
+    const { amount } = req.body;
+
+    if (!amount || amount <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid payment amount"
+      });
+    }
+
+    const order = await Order.findOne({ orderId });
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: "Order not found"
+      });
+    }
+
+    const currentPaidAmount = order.paidAmount || 0;
+    const newPaidAmount = currentPaidAmount + amount;
+    
+    if (newPaidAmount > order.totalPrice) {
+      return res.status(400).json({
+        success: false,
+        message: "Payment amount cannot exceed total order amount"
+      });
+    }
+
+    order.paidAmount = newPaidAmount;
+    await order.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Payment added successfully",
       data: order
     });
 

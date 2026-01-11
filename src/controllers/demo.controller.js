@@ -12,7 +12,9 @@ export const createDemo = async (req, res) => {
       startTime,
       location,
       crops,
-      products
+      products,
+      latitude,
+      longitude
     } = req.body;
 
     // Ensure crops and products are arrays
@@ -77,7 +79,9 @@ export const createDemo = async (req, res) => {
       endTime: null,
       location,
       crops,
-      products
+      products,
+      latitude,
+      longitude
     });
 
     return res.status(201).json({
@@ -262,9 +266,13 @@ export const getFarmersDemoBySalesOfficer = async (req, res) => {
     ]);
 
     if (!demos.length) {
-      return res.status(404).json({
-        success: false,
-        message: "No demos found for this farmer"
+      return res.status(200).json({
+        success: true,
+        data: {
+          farmerId: salesOfficerId,
+          totalDemos: 0,
+          demos: []
+        }
       });
     }
 
@@ -322,9 +330,13 @@ export const getDemosByFarmer = async (req, res) => {
     ]);
 
     if (!demos.length) {
-      return res.status(404).json({
-        success: false,
-        message: "No demos found for this farmer"
+      return res.status(200).json({
+        success: true,
+        data: {
+          farmerId,
+          totalDemos: 0,
+          demos: []
+        }
       });
     }
 
@@ -347,6 +359,25 @@ export const getDemosByFarmer = async (req, res) => {
       }
     });
 
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+export const getAllDemos = async (req, res) => {
+  try {
+    const data = await Demo.find()
+      .populate("farmerId", "name mobileNo village")
+      .populate("salesOfficerId", "name designation mobileNo")
+      .sort({ date: -1 });
+
+    return res.status(200).json({
+      success: true,
+      data
+    });
   } catch (error) {
     return res.status(500).json({
       success: false,

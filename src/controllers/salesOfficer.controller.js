@@ -3,18 +3,27 @@ import { hashPassword, comparePassword } from "../utils/password.js";
 import { generateToken } from "../utils/token.js";
 import { sendEmail } from "../utils/sendEmail.js";
 import salesOfficerModel from "../models/salesOfficer.model.js";
- 
+
 export const registerSalesOfficer = async (req, res) => {
   try {
-    const { mailId, mobileNo } = req.body;
-   if (req.file) {
+    console.log("📝 Registration Request Received");
+    console.log("Body:", req.body);
+    console.log("File:", req.file);
+
+    if (req.file) {
       req.body.image = {
         url: req.file.path,
         public_id: req.file.filename,
       };
     }
-    
+
+    const mailId = req.body?.mailId;
+    const mobileNo = req.body?.mobileNo;
+
+    console.log("Extracted - Email:", mailId, "Mobile:", mobileNo);
+
     if (!mailId || !mobileNo) {
+      console.log("❌ Validation Failed: Missing mailId or mobileNo");
       return res.status(400).json({
         success: false,
         message: "mailId and mobileNo are required"
@@ -26,6 +35,7 @@ export const registerSalesOfficer = async (req, res) => {
     });
 
     if (exists) {
+      console.log("❌ Duplicate Found:", exists._id);
       return res.status(409).json({
         success: false,
         message: "Sales Officer already exists"
@@ -33,13 +43,16 @@ export const registerSalesOfficer = async (req, res) => {
     }
 
     const defaultPassword = "123456";
-
     const hashedPassword = await hashPassword(defaultPassword);
+
+    console.log("Creating officer with data:", { ...req.body, password: "***" });
 
     const officer = await SalesOfficer.create({
       ...req.body,
       password: hashedPassword
     });
+
+    console.log("✅ Officer Created:", officer._id);
 
     return res.status(201).json({
       success: true,
@@ -49,6 +62,7 @@ export const registerSalesOfficer = async (req, res) => {
     });
 
   } catch (error) {
+    console.error("❌ Registration Error:", error);
     return res.status(500).json({
       success: false,
       message: error.message
@@ -56,26 +70,26 @@ export const registerSalesOfficer = async (req, res) => {
   }
 };
 
-export const getAllSalesOfficer = async (req,res) =>{
+export const getAllSalesOfficer = async (req, res) => {
   console.log("dataa");
-  
-  try{
-    const data  = await salesOfficerModel.find();
+
+  try {
+    const data = await salesOfficerModel.find();
     res.status(201).json({
-      success : true,
-      response : data
+      success: true,
+      response: data
     })
-  }catch(error){
+  } catch (error) {
     res.status(500).json({
-      success : false,
-      error : error.message
+      success: false,
+      error: error.message
     })
   }
 }
 
 export const loginSalesOfficer = async (req, res) => {
   try {
-    const { mailId, password,designation  } = req.body;
+    const { mailId, password, designation } = req.body;
 
     if (!mailId || !password) {
       return res.status(400).json({
@@ -85,14 +99,20 @@ export const loginSalesOfficer = async (req, res) => {
     }
 
     const officer = await SalesOfficer
-      .findOne({ mailId, isActive: true })
-      .select("+password");      
-
+      .findOne({ mailId })
+      .select("+password");
 
     if (!officer || officer.designation != designation) {
       return res.status(404).json({
         success: false,
         message: "Account not found"
+      });
+    }
+
+    if (!officer.isActive) {
+      return res.status(403).json({
+        success: false,
+        message: "Your account has been blocked. Please contact administrator."
       });
     }
 
